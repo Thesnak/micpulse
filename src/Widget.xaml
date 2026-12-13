@@ -1,0 +1,43 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="230" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False" FontFamily="Segoe UI" FontSize="13">
+  <Border Background="#F20F1115" CornerRadius="16" Padding="14" BorderBrush="#2F3541" BorderThickness="1">
+    <StackPanel TextElement.Foreground="#E5E7EB">
+      <DockPanel><TextBlock x:Name="Name0" DockPanel.Dock="Left"/><TextBlock x:Name="Value0" FontWeight="Bold" HorizontalAlignment="Right"/></DockPanel>
+      <TextBlock x:Name="Last0" Foreground="#9CA3AF" FontSize="11" Visibility="Collapsed"/>
+      <StackPanel x:Name="Battery0" Orientation="Horizontal" Margin="0,5,0,12">
+        <Border x:Name="Shell0" Width="194" Height="26" CornerRadius="7" BorderThickness="2" BorderBrush="#4B5563" Background="#171A21" Padding="2">
+          <Border x:Name="Fill0" Width="0" CornerRadius="3" HorizontalAlignment="Left" ClipToBounds="True">
+            <Canvas ClipToBounds="True">
+              <Rectangle x:Name="Shine0" Width="40" Height="18">
+                <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                  <GradientStop Color="#00FFFFFF" Offset="0"/><GradientStop Color="#80FFFFFF" Offset="0.5"/><GradientStop Color="#00FFFFFF" Offset="1"/>
+                </LinearGradientBrush></Rectangle.Fill>
+                <Rectangle.RenderTransform><TranslateTransform X="-50"/></Rectangle.RenderTransform>
+              </Rectangle>
+            </Canvas>
+          </Border>
+        </Border>
+        <Border x:Name="Nub0" Width="5" Height="10" CornerRadius="0,3,3,0" Background="#4B5563" Margin="1,0,0,0"/>
+      </StackPanel>
+      <DockPanel><TextBlock x:Name="Name1" DockPanel.Dock="Left"/><TextBlock x:Name="Value1" FontWeight="Bold" HorizontalAlignment="Right"/></DockPanel>
+      <TextBlock x:Name="Last1" Foreground="#9CA3AF" FontSize="11" Visibility="Collapsed"/>
+      <StackPanel x:Name="Battery1" Orientation="Horizontal" Margin="0,5,0,12">
+        <Border x:Name="Shell1" Width="194" Height="26" CornerRadius="7" BorderThickness="2" BorderBrush="#4B5563" Background="#171A21" Padding="2">
+          <Border x:Name="Fill1" Width="0" CornerRadius="3" HorizontalAlignment="Left" ClipToBounds="True">
+            <Canvas ClipToBounds="True">
+              <Rectangle x:Name="Shine1" Width="40" Height="18">
+                <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                  <GradientStop Color="#00FFFFFF" Offset="0"/><GradientStop Color="#80FFFFFF" Offset="0.5"/><GradientStop Color="#00FFFFFF" Offset="1"/>
+                </LinearGradientBrush></Rectangle.Fill>
+                <Rectangle.RenderTransform><TranslateTransform X="-50"/></Rectangle.RenderTransform>
+              </Rectangle>
+            </Canvas>
+          </Border>
+        </Border>
+        <Border x:Name="Nub1" Width="5" Height="10" CornerRadius="0,3,3,0" Background="#4B5563" Margin="1,0,0,0"/>
+      </StackPanel>
+      <DockPanel><TextBlock x:Name="NoiseLabel" DockPanel.Dock="Left" Foreground="#9CA3AF"/><TextBlock x:Name="NoiseValue" FontWeight="SemiBold" HorizontalAlignment="Right"/></DockPanel>
+    </StackPanel>
+  </Border>
+</Window>

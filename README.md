@@ -1,0 +1,71 @@
+<div align="center">
+
+# 🎙️ MicPulse
+
+**For the Hollyland Lark A1: see your wireless mic's battery and noise cancellation on Windows, and know the moment it drops out.**
+
+![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![.NET Framework 4.8](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4)
+![Languages](https://img.shields.io/badge/UI-English%20%7C%20%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-34D399)
+
+<img src="docs/store.png" alt="MicPulse main window and desktop widget" width="820">
+
+*Screenshots show sample readings.*
+
+</div>
+
+> **Unofficial project.** Not affiliated with or endorsed by Hollyland. "Lark A1" is their trademark.
+
+## ✨ Features
+
+| | |
+|---|---|
+| 🔋 **Battery per mic** | In the app, the desktop widget, the tray and the taskbar |
+| 🚨 **Recording alerts** | On-screen warning and sound when a mic disconnects, or hits 25% / 10% |
+| 🎛️ **Controls** | Noise cancellation (off / low / medium / high), mute, mono / stereo, tone |
+| 📊 **Live level meter** | Check the mic is actually picking up sound |
+| 🪟 **Animated widget** | Draggable, optionally always on top |
+| 🕒 **Last reading** | Remembers each mic's battery after it goes offline |
+
+<p align="center"><img src="docs/main-icons.png" alt="Mic-shaped battery icon at different charge levels"></p>
+
+## 🚀 Build and run
+
+No SDK or packages needed to build the app: it uses the C# compiler that ships with Windows.
+
+```powershell
+pwsh -File build.ps1        # or: powershell -ExecutionPolicy Bypass -File build.ps1
+.\build\layout\MicPulse.exe
+```
+
+Plug in the Lark A1 USB-C receiver and turn on a mic. An `.msix` package is also produced if the Windows SDK is installed.
+
+## 🔌 How it works
+
+The receiver (USB `3547:0407`) answers commands on HID feature report `5`, 64 bytes, on usage page `0xFF12`. Command `31` returns connection, battery, mute and noise-cancellation state.
+
+The protocol was documented by [dantecatalfamo/hollyland-lark-a1](https://github.com/dantecatalfamo/hollyland-lark-a1). This app is an independent implementation in C#.
+
+## ⚠️ Limitations
+
+- Tested with one Lark A1 and one mic connected at a time.
+- Charging state is not shown: the status reply the app reads has no charging information.
+- A firmware update could change the protocol.
+
+## 🔒 Privacy
+
+No network access, no recording, no data collection. See [PRIVACY.md](PRIVACY.md).
+
+## 👨‍💻 Author
+
+Developed by **Mohamed Mahmoud**. Released under the [MIT License](LICENSE).
+
+---
+
+<div dir="rtl">
+
+## بالعربي
+
+برنامج لويندوز بيعرض بطارية ميك Lark A1 وحالة عزل الضوضاء، وبينبهك وانت بتسجل لو المايك فصل أو البطارية ضعفت. فيه ويدجت متحرك على الديسكتوب، وأيقونة على شكل مايك بتفضى مع البطارية، وتحكم في العزل والكتم. غير رسمي وغير تابع لشركة Hollyland.
+
+</div>
