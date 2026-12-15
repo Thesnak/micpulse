@@ -29,13 +29,23 @@
 
 <p align="center"><img src="docs/main-icons.png" alt="Mic-shaped battery icon at different charge levels"></p>
 
+## 📥 Install
+
+1. Download **`MicPulse-Setup-1.0.0.exe`** from the [latest release](https://github.com/Thesnak/micpulse/releases/latest) and run it. No admin rights needed.
+2. Windows SmartScreen may say "unknown publisher" because the app is not code-signed yet. Choose **More info → Run anyway**. You can compare the file with `SHA256SUMS.txt` from the release.
+3. Plug in the Lark A1 receiver and turn on a mic.
+
+Prefer no installer? Use `MicPulse-1.0.0-portable.zip`: unzip and run `MicPulse.exe`. To remove the installed app, use **Settings → Apps → MicPulse**.
+
+Requires Windows 10 or 11 (uses the .NET Framework 4.8 that ships with Windows).
+
 ## 🚀 Build and run
 
 No SDK or packages needed to build the app: it uses the C# compiler that ships with Windows.
 
 ```powershell
 pwsh -File build.ps1        # or: powershell -ExecutionPolicy Bypass -File build.ps1
-.\build\layout\MicPulse.exe
+.\build\layout\MicPulse.exe   # setup and zip are in build\
 ```
 
 Plug in the Lark A1 USB-C receiver and turn on a mic. An `.msix` package is also produced if the Windows SDK is installed.

@@ -31,6 +31,17 @@ $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
     /r:System.Xaml.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "$root\src\App.cs" "$root\src\Device.cs" "$root\src\Meter.cs" "$root\src\Widget.cs" "$root\src\Alert.cs"
 if ($LASTEXITCODE) { throw 'compile failed' }
 
+# Installer (one exe: setup and uninstaller) and portable zip for GitHub releases.
+$version = [regex]::Match((Get-Content "$root\src\App.cs" -Raw), 'AssemblyVersion\("(\d+\.\d+\.\d+)').Groups[1].Value
+$setup = "$out\MicPulse-Setup-$version.exe"
+& "$fw\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/out:$setup" "/win32icon:$out\icon.ico" `
+    "/resource:$layout\MicPulse.exe,MicPulse.exe" /r:System.Windows.Forms.dll "$root\installer\Setup.cs"
+if ($LASTEXITCODE) { throw 'installer compile failed' }
+$zip = "$out\MicPulse-$version-portable.zip"
+Remove-Item $zip -ErrorAction SilentlyContinue
+Compress-Archive "$layout\MicPulse.exe" $zip
+Get-FileHash $setup, $zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content "$out\SHA256SUMS.txt"
+
 [xml]$manifest = Get-Content "$root\package\AppxManifest.xml" -Raw -Encoding UTF8
 if ($Name) { $manifest.Package.Identity.Name = $Name }
 if ($Publisher) { $manifest.Package.Identity.Publisher = $Publisher }

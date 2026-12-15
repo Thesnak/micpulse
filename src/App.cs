@@ -28,7 +28,7 @@ namespace MicPulse
             using (new System.Threading.Mutex(true, "MicPulse", out created))
             {
                 if (!created && shot == null) return;
-                new MainView(shot).Run();
+                new MainView(shot, Array.IndexOf(args, "--background") >= 0).Run();
             }
         }
     }
@@ -50,14 +50,15 @@ namespace MicPulse
         static readonly string LastFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MicPulse", "last.txt");
         bool exiting;
         readonly string shot;
+        readonly bool background;
         Receiver receiver;
         MicStatus status;
         bool arabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
         bool busy;
 
-        public MainView(string shot)
+        public MainView(string shot, bool background)
         {
-            this.shot = shot;
+            this.shot = shot; this.background = background;
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("MainWindow.xaml"))
                 window = (Window)XamlReader.Load(s);
         }
@@ -132,6 +133,7 @@ namespace MicPulse
             {
                 Translate(); Render(); Poll(); statusTimer.Start(); meterTimer.Start();
                 if (shot != null) Capture(); else if (widget.Enabled) ShowWidget(true);
+                if (background && shot == null) window.Hide();
             };
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             window.Closed += delegate { app.Shutdown(); };
