@@ -28,7 +28,7 @@ $ico = [byte[]](0,0,1,0,1,0, 0,0,0,0,1,0,32,0) + [BitConverter]::GetBytes([int]$
 $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 & "$fw\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$layout\MicPulse.exe" "/win32icon:$out\icon.ico" `
     "/resource:$root\src\MainWindow.xaml,MainWindow.xaml" "/resource:$root\src\Widget.xaml,Widget.xaml" "/lib:$fw\WPF" /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll `
-    /r:System.Xaml.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "$root\src\App.cs" "$root\src\Device.cs" "$root\src\Meter.cs" "$root\src\Widget.cs" "$root\src\Alert.cs" "$root\src\Estimate.cs"
+    /r:System.Xaml.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "$root\src\App.cs" "$root\src\Device.cs" "$root\src\Meter.cs" "$root\src\Widget.cs" "$root\src\Alert.cs" "$root\src\Estimate.cs" "$root\src\Settings.cs" "$root\src\History.cs"
 if ($LASTEXITCODE) { throw 'compile failed' }
 
 # Installer (one exe: setup and uninstaller) and portable zip for GitHub releases.

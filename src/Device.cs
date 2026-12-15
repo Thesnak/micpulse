@@ -113,6 +113,24 @@ namespace MicPulse
         public bool SetNoise(bool on, int level) { return Ack(CmdNoise, (byte)(on ? 1 : 0), (byte)level); }
         public bool SetMute(int tx, bool mute) { return Ack(CmdMute, (byte)tx, (byte)(mute ? 1 : 0)); }
         public bool SetStereo(bool stereo) { return Ack(CmdMode, (byte)(stereo ? 1 : 0)); }
+        // Firmware of the receiver (0) or a mic (1, 2), as "1.0.3.5"; null if unavailable.
+        public string GetFirmware(int which)
+        {
+            byte[] d = Exchange(13, (byte)which);
+            if (d == null || d.Length < 2) return null;
+            var parts = new string[d.Length - 1];
+            for (int i = 1; i < d.Length; i++) parts[i - 1] = d[i].ToString();
+            return string.Join(".", parts);
+        }
+
+        public string GetSerial()
+        {
+            byte[] d = Exchange(18, 0);
+            if (d == null || d.Length < 2) return null;
+            string s = System.Text.Encoding.ASCII.GetString(d, 1, d.Length - 1).Trim('\0', ' ');
+            return s.Length == 0 ? null : s;
+        }
+
         public bool SetEq(int preset) { return Ack(CmdEq, (byte)preset); }
         public bool SetVoiceLevel(int level) { return Ack(CmdVoice, (byte)level); }
         public bool SetReverb(bool on, int level) { return Ack(CmdReverb, (byte)(on ? 1 : 0), (byte)level); }

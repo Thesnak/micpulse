@@ -22,12 +22,17 @@
 |---|---|
 | 🔋 **Battery per mic** | In the app, the desktop widget, the tray and the taskbar |
 | 🚨 **Recording alerts** | On-screen warning and sound when a mic disconnects, or hits 25% / 10% |
+| 📈 **Battery history** | Graph of both mics over the last 1, 8 or 24 hours |
+| 🔔 **Your own alert levels** | Choose the warning and critical battery levels, and turn the sound on or off |
 | ⏳ **Time left** | Estimates how long each battery will last from how fast it is draining |
 | 🎛️ **Controls** | Noise cancellation (off / low / medium / high), mute, mono / stereo, tone, voice level, reverb, signal mode, indicator light, auto power-off |
 | ⌨️ **Mute shortcut** | **Ctrl+Alt+M** mutes or unmutes all mics from any program |
 | 📊 **Live level meter** | Check the mic is actually picking up sound |
 | 🪟 **Animated widget** | Draggable, optionally always on top |
 | 🕒 **Last reading** | Remembers each mic's battery after it goes offline |
+| ℹ️ **Device info** | Firmware and serial number in About |
+
+<p align="center"><img src="docs/main-tools.png" alt="Battery history graph and alert settings" width="420"></p>
 
 <p align="center"><img src="docs/main-icons.png" alt="Mic-shaped battery icon at different charge levels"></p>
 
@@ -67,7 +72,7 @@ The protocol was documented by [dantecatalfamo/hollyland-lark-a1](https://github
 
 ## 🔒 Privacy
 
-No network access, no recording, no data collection. See [PRIVACY.md](PRIVACY.md).
+No network access, no recording, no data collection. Settings and battery history stay in a small folder on your PC. See [PRIVACY.md](PRIVACY.md).
 
 ## 👨‍💻 Author
 
