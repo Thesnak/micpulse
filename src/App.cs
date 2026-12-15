@@ -2,10 +2,12 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -14,7 +16,7 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("MicPulse")]
 [assembly: AssemblyProduct("MicPulse")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace MicPulse
 {
@@ -49,6 +51,10 @@ namespace MicPulse
         readonly DateTime[] seen = new DateTime[2];
         static readonly string LastFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MicPulse", "last.txt");
         bool exiting;
+        readonly DrainEstimator[] drain = { new DrainEstimator(), new DrainEstimator() };
+        const int HotkeyId = 1;
+        [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
+        [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hwnd, int id);
         readonly string shot;
         readonly bool background;
         Receiver receiver;
@@ -92,6 +98,29 @@ namespace MicPulse
                 int preset = i + 1;
                 Get<ToggleButton>(eq[i]).Click += delegate { Send(r => r.SetEq(preset)); };
             }
+            for (int i = 0; i < 6; i++)
+            {
+                int v = i;
+                Get<ToggleButton>("Voice" + i).Click += delegate { Send(r => r.SetVoiceLevel(v)); };
+            }
+            string[] reverb = { "ReverbOff", "ReverbSmall", "ReverbMid", "ReverbLarge" };
+            for (int i = 0; i < reverb.Length; i++)
+            {
+                int rl = i - 1;
+                Get<ToggleButton>(reverb[i]).Click += delegate
+                {
+                    if (status == null) return;
+                    int l = rl >= 0 ? rl : status.ReverbLevel;
+                    Send(r => r.SetReverb(rl >= 0, l));
+                };
+            }
+            Get<ToggleButton>("SigNormal").Click += delegate { Send(r => r.SetPerformance(false)); };
+            Get<ToggleButton>("SigPerf").Click += delegate { Send(r => r.SetPerformance(true)); };
+            Get<ToggleButton>("LightOn").Click += delegate { Send(r => r.SetLight(true)); };
+            Get<ToggleButton>("LightOff").Click += delegate { Send(r => r.SetLight(false)); };
+            Get<ToggleButton>("Off15").Click += delegate { Send(r => r.SetAutoOff(false)); };
+            Get<ToggleButton>("OffNever").Click += delegate { Send(r => r.SetAutoOff(true)); };
+            Get<ToggleButton>("MoreToggle").Click += delegate { ShowMore(Get<ToggleButton>("MoreToggle").IsChecked == true); };
             Get<Button>("Lang").Click += delegate { arabic = !arabic; Translate(); Render(); };
 
             tray.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
@@ -132,13 +161,58 @@ namespace MicPulse
             window.Loaded += delegate
             {
                 Translate(); Render(); Poll(); statusTimer.Start(); meterTimer.Start();
+                if (shot == null) RegisterMuteHotkey();
                 if (shot != null) Capture(); else if (widget.Enabled) ShowWidget(true);
                 if (background && shot == null) window.Hide();
             };
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             window.Closed += delegate { app.Shutdown(); };
-            app.Exit += delegate { tray.Dispose(); foreach (var icon in micTray) icon.Dispose(); meter.Dispose(); if (receiver != null) receiver.Dispose(); };
+            app.Exit += delegate { UnregisterHotKey(new WindowInteropHelper(window).Handle, HotkeyId); tray.Dispose(); foreach (var icon in micTray) icon.Dispose(); meter.Dispose(); if (receiver != null) receiver.Dispose(); };
             app.Run(window);
+        }
+
+        void ShowMore(bool visible)
+        {
+            Get<ToggleButton>("MoreToggle").IsChecked = visible;
+            Get<StackPanel>("MorePanel").Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        // Ctrl+Alt+M mutes or unmutes every connected mic, from any program.
+        void RegisterMuteHotkey()
+        {
+            IntPtr hwnd = new WindowInteropHelper(window).EnsureHandle();
+            HwndSource.FromHwnd(hwnd).AddHook(delegate(IntPtr h, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+            {
+                if (msg == 0x0312 && wParam.ToInt32() == HotkeyId) { handled = true; ToggleMuteAll(); }
+                return IntPtr.Zero;
+            });
+            // MOD_ALT | MOD_CONTROL | MOD_NOREPEAT, key M
+            if (!RegisterHotKey(hwnd, HotkeyId, 0x4003, 0x4D))
+                Alert(Tr("Ctrl+Alt+M is taken", "Ctrl+Alt+M مستخدم"), Tr("Another app uses this shortcut, so MicPulse cannot mute with it.", "برنامج تاني بيستخدم الاختصار ده، فمش هينفع الكتم بيه."), false);
+        }
+
+        void ToggleMuteAll()
+        {
+            if (status == null) return;
+            var targets = new System.Collections.Generic.List<int>();
+            bool anyLive = false;
+            for (int i = 0; i < 2; i++) if (status.Online[i]) { targets.Add(i); anyLive |= !status.Muted[i]; }
+            if (targets.Count == 0) return;
+            bool mute = anyLive;
+            Send(r => { bool ok = true; foreach (int tx in targets) ok &= r.SetMute(tx, mute); return ok; });
+            Alert(mute ? Tr("Mics muted", "الميكات مكتومة") : Tr("Mics live", "الميكات شغالة"), "Ctrl+Alt+M", false, true);
+        }
+
+        // Estimated time left for a mic: short for the widget, long for the app.
+        string Left(int i, bool shortForm)
+        {
+            if (status == null || !status.Online[i]) return null;
+            TimeSpan? r = drain[i].Remaining(DateTime.Now);
+            if (!r.HasValue) return null;
+            string span = r.Value.TotalHours >= 48 ? "48" + Tr("h+", "س+")
+                : r.Value.TotalHours >= 1 ? (int)r.Value.TotalHours + Tr("h ", "س ") + r.Value.Minutes + Tr("m", "د")
+                : Math.Max(1, r.Value.Minutes) + Tr("m", "د");
+            return shortForm ? "≈" + span : Tr("≈ " + span + " left", "تكفي حوالي " + span);
         }
 
         void Show() { window.Show(); window.WindowState = WindowState.Normal; window.Activate(); }
@@ -157,7 +231,7 @@ namespace MicPulse
         {
             MessageBox.Show(
                 "MicPulse\n" + Tr("Version ", "الإصدار ") + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) +
-                "\n\n" + Tr("Developed by Mohamed Mahmoud", "من تطويري: محمد محمود") + "\n\n" + Disclaimer(),
+                "\n\n" + Tr("Developed by Mohamed Mahmoud", "من تطويري: محمد محمود") + "\n\n" + Tr("Mute / unmute all mics: Ctrl+Alt+M", "كتم / تشغيل كل الميكات: Ctrl+Alt+M") + "\n\n" + Disclaimer(),
                 Tr("About", "عن البرنامج"), MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK,
                 arabic ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : MessageBoxOptions.None);
         }
@@ -237,6 +311,11 @@ namespace MicPulse
                     if (s == null) { receiver.Dispose(); receiver = null; }
                     return s;
                 });
+                DateTime t = DateTime.Now;
+                for (int i = 0; i < 2; i++)
+                {
+                    if (status != null && status.Online[i]) drain[i].Add(status.Battery[i], t); else drain[i].Missing(t);
+                }
                 if (status != null) meter.Open(); else meter.Dispose();
                 Render();
                 CheckAlerts();
@@ -252,6 +331,7 @@ namespace MicPulse
             try { ok = await Task.Run(() => command(r)); }
             catch (ObjectDisposedException) { ok = false; }
             Get<TextBlock>("Footer").Text = ok ? Disclaimer() : Tr("The receiver rejected the change", "الريسيفر رفض التغيير");
+            if (!ok && !window.IsVisible) Alert(Tr("The receiver rejected the change", "الريسيفر رفض التغيير"), "", false);
             Poll();
         }
 
@@ -320,11 +400,11 @@ namespace MicPulse
             catch (IOException) { }
         }
 
-        void Alert(string title, string body, bool critical)
+        void Alert(string title, string body, bool critical, bool info = false)
         {
             if (shot != null) return;
-            new Alert(title, body, critical, arabic).Show();
-            if (soundItem.Checked) (critical ? System.Media.SystemSounds.Hand : System.Media.SystemSounds.Exclamation).Play();
+            new Alert(title, body, critical, arabic, info).Show();
+            if (soundItem.Checked && !info) (critical ? System.Media.SystemSounds.Hand : System.Media.SystemSounds.Exclamation).Play();
         }
 
         void Translate()
@@ -334,6 +414,23 @@ namespace MicPulse
             Get<TextBlock>("ModeTitle").Text = Tr("Output", "الإخراج");
             Get<TextBlock>("EqTitle").Text = Tr("Tone", "نغمة الصوت");
             Get<TextBlock>("LevelTitle").Text = Tr("Live level", "مستوى الصوت");
+            Get<TextBlock>("VoiceTitle").Text = Tr("Voice level", "مستوى الصوت في الجهاز");
+            Get<TextBlock>("ReverbTitle").Text = Tr("Reverb", "الصدى");
+            Get<TextBlock>("SignalTitle").Text = Tr("Signal", "قوة الإشارة");
+            Get<TextBlock>("LightTitle").Text = Tr("Indicator light", "لمبة المؤشر");
+            Get<TextBlock>("AutoOffTitle").Text = Tr("Auto power-off", "الإغلاق التلقائي");
+            Get<ToggleButton>("MoreToggle").Content = Tr("More settings", "إعدادات أكتر");
+            Get<ToggleButton>("ReverbOff").Content = Tr("Off", "مقفول");
+            Get<ToggleButton>("ReverbSmall").Content = Tr("Small", "صغير");
+            Get<ToggleButton>("ReverbMid").Content = Tr("Medium", "متوسط");
+            Get<ToggleButton>("ReverbLarge").Content = Tr("Large", "كبير");
+            Get<ToggleButton>("SigNormal").Content = Tr("Normal", "عادي");
+            Get<ToggleButton>("SigPerf").Content = Tr("Performance", "أقوى");
+            Get<ToggleButton>("LightOn").Content = Tr("On", "شغالة");
+            Get<ToggleButton>("LightOff").Content = Tr("Off", "مقفولة");
+            Get<ToggleButton>("Off15").Content = Tr("15 min", "15 دقيقة");
+            Get<ToggleButton>("OffNever").Content = Tr("Never", "أبدًا");
+            for (int i = 0; i < 6; i++) Get<ToggleButton>("Voice" + i).Content = i.ToString();
             Get<ToggleButton>("NoiseOff").Content = Tr("Off", "مقفول");
             Get<ToggleButton>("NoiseLow").Content = Tr("Low", "ضعيف");
             Get<ToggleButton>("NoiseMid").Content = Tr("Medium", "متوسط");
@@ -365,6 +462,7 @@ namespace MicPulse
                 Get<TextBlock>("Name" + i).Text = Tr("Mic ", "ميك ") + (i + 1);
                 Get<TextBlock>("State" + i).Text = !tx ? Tr("Not connected", "غير متصل") : status.Muted[i] ? Tr("Muted", "مكتوم") : Tr("Connected", "متصل");
                 Get<TextBlock>("Battery" + i).Text = tx ? b + "%" : "—";
+                Get<TextBlock>("Left" + i).Text = !tx ? "" : Left(i, false) ?? Tr("Estimating time left…", "بحسب الوقت المتبقي…");
                 if (!tx && LastReading(i) != null)
                     Get<TextBlock>("State" + i).Text += "\n" + Tr("Last reading ", "آخر قراءة ") + LastReading(i);
                 var bar = Get<ProgressBar>("Bar" + i);
@@ -372,7 +470,7 @@ namespace MicPulse
                 var mute = Get<Button>("Mute" + i);
                 mute.IsEnabled = tx;
                 mute.Content = tx && status.Muted[i] ? Tr("Unmute", "إلغاء الكتم") : Tr("Mute", "كتم");
-                if (tx) tip += " | TX" + (i + 1) + " " + b + "%";
+                if (tx) tip += " | TX" + (i + 1) + " " + b + "%" + (Left(i, true) != null ? " " + Left(i, true) : "");
             }
             tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
             Get<StackPanel>("Controls").IsEnabled = on && (status.Online[0] || status.Online[1]);
@@ -385,7 +483,18 @@ namespace MicPulse
             Check("EqLow", on && status.Eq == 1);
             Check("EqBright", on && status.Eq == 2);
             Check("EqBalance", on && status.Eq == 3);
-            widget.Update(status, arabic, NoiseText(), new[] { LastReading(0), LastReading(1) });
+            for (int i = 0; i < 6; i++) Check("Voice" + i, on && status.VoiceLevel == i);
+            Check("ReverbOff", on && !status.ReverbOn);
+            Check("ReverbSmall", on && status.ReverbOn && status.ReverbLevel == 0);
+            Check("ReverbMid", on && status.ReverbOn && status.ReverbLevel == 1);
+            Check("ReverbLarge", on && status.ReverbOn && status.ReverbLevel == 2);
+            Check("SigNormal", on && !status.Performance);
+            Check("SigPerf", on && status.Performance);
+            Check("LightOn", on && status.LightOn);
+            Check("LightOff", on && !status.LightOn);
+            Check("Off15", on && !status.AutoOffNever);
+            Check("OffNever", on && status.AutoOffNever);
+            widget.Update(status, arabic, NoiseText(), new[] { LastReading(0), LastReading(1) }, new[] { Left(0, true), Left(1, true) });
             UpdateTaskbar();
         }
 
@@ -407,6 +516,14 @@ namespace MicPulse
             status = new MicStatus { NoiseOn = true, NoiseLevel = 2, Eq = 3 };
             status.Online[0] = status.Online[1] = true; status.Battery[0] = 85; status.Battery[1] = 62;
             Get<ProgressBar>("Level").Value = 38;
+            status.VoiceLevel = 2; status.ReverbOn = true; status.ReverbLevel = 1; status.LightOn = true;
+            // Sample drain history so the screenshots show the time estimate.
+            DateTime t0 = DateTime.Now;
+            for (int i = 0; i < 2; i++)
+            {
+                int top = status.Battery[i] + 3;
+                for (int k = 0; k < 4; k++) drain[i].Add(top - k, t0.AddMinutes(-24 + 6 * k));
+            }
             foreach (bool ar in new[] { false, true })
             {
                 arabic = ar; Translate(); Render();
@@ -416,6 +533,9 @@ namespace MicPulse
                 Widget.SavePng((FrameworkElement)window.Content, shot.Replace(".png", suffix), window.Background, 18);
                 Widget.SavePng((FrameworkElement)widget.Window.Content, shot.Replace(".png", "-widget" + suffix), null, 0);
             }
+            ShowMore(true);
+            await Task.Delay(800);
+            Widget.SavePng((FrameworkElement)window.Content, shot.Replace(".png", "-more.png"), window.Background, 18);
             SaveSamples();
         }
 
@@ -424,7 +544,7 @@ namespace MicPulse
             var demo = new MicStatus { NoiseOn = true, NoiseLevel = 2 };
             demo.Online[0] = demo.Online[1] = true; demo.Battery[0] = 85; demo.Battery[1] = 18;
             statusTimer.Stop();
-            widget.Update(demo, true, "قوي", new string[2]);
+            widget.Update(demo, true, "قوي", new string[2], new[] { "≈8س 30د", "≈45د" });
             await Task.Delay(1500);
             Widget.SavePng((FrameworkElement)widget.Window.Content, shot.Replace(".png", "-demo.png"));
             using (var sheet = new System.Drawing.Bitmap(330, 90))

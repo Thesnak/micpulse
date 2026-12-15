@@ -22,7 +22,9 @@
 |---|---|
 | 🔋 **Battery per mic** | In the app, the desktop widget, the tray and the taskbar |
 | 🚨 **Recording alerts** | On-screen warning and sound when a mic disconnects, or hits 25% / 10% |
-| 🎛️ **Controls** | Noise cancellation (off / low / medium / high), mute, mono / stereo, tone |
+| ⏳ **Time left** | Estimates how long each battery will last from how fast it is draining |
+| 🎛️ **Controls** | Noise cancellation (off / low / medium / high), mute, mono / stereo, tone, voice level, reverb, signal mode, indicator light, auto power-off |
+| ⌨️ **Mute shortcut** | **Ctrl+Alt+M** mutes or unmutes all mics from any program |
 | 📊 **Live level meter** | Check the mic is actually picking up sound |
 | 🪟 **Animated widget** | Draggable, optionally always on top |
 | 🕒 **Last reading** | Remembers each mic's battery after it goes offline |
@@ -31,11 +33,11 @@
 
 ## 📥 Install
 
-1. Download **`MicPulse-Setup-1.0.0.exe`** from the [latest release](https://github.com/Thesnak/micpulse/releases/latest) and run it. No admin rights needed.
+1. Download **`MicPulse-Setup-<version>.exe`** from the [latest release](https://github.com/Thesnak/micpulse/releases/latest) and run it. No admin rights needed.
 2. Windows SmartScreen may say "unknown publisher" because the app is not code-signed yet. Choose **More info → Run anyway**. You can compare the file with `SHA256SUMS.txt` from the release.
 3. Plug in the Lark A1 receiver and turn on a mic.
 
-Prefer no installer? Use `MicPulse-1.0.0-portable.zip`: unzip and run `MicPulse.exe`. To remove the installed app, use **Settings → Apps → MicPulse**.
+Prefer no installer? Use `MicPulse-<version>-portable.zip`: unzip and run `MicPulse.exe`. To remove the installed app, use **Settings → Apps → MicPulse**.
 
 Requires Windows 10 or 11 (uses the .NET Framework 4.8 that ships with Windows).
 
@@ -58,7 +60,8 @@ The protocol was documented by [dantecatalfamo/hollyland-lark-a1](https://github
 
 ## ⚠️ Limitations
 
-- Tested with one Lark A1 and one mic connected at a time.
+- Tested with a Lark A1 and both mics connected.
+- The time-left estimate appears after the battery has dropped a few percent (about 15 minutes) and resets if a mic is away for more than 3 minutes or is charged.
 - Charging state is not shown: the status reply the app reads has no charging information.
 - A firmware update could change the protocol.
 

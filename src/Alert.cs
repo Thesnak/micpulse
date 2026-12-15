@@ -12,10 +12,12 @@ namespace MicPulse
     {
         static int open;
         public readonly Window Window;
+        readonly bool info;
 
-        public Alert(string title, string body, bool critical, bool arabic)
+        public Alert(string title, string body, bool critical, bool arabic, bool info = false)
         {
-            var color = critical ? Color.FromRgb(0xDC, 0x26, 0x26) : Color.FromRgb(0xB4, 0x53, 0x09);
+            this.info = info;
+            var color = info ? Color.FromRgb(0x25, 0x63, 0xEB) : critical ? Color.FromRgb(0xDC, 0x26, 0x26) : Color.FromRgb(0xB4, 0x53, 0x09);
             var text = new StackPanel();
             text.Children.Add(new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeights.Bold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap });
             text.Children.Add(new TextBlock { Text = body, Foreground = Brushes.White, Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap });
@@ -38,7 +40,7 @@ namespace MicPulse
             Window.MouseLeftButtonDown += delegate { Window.Close(); };
             Window.Show();
             Window.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250)) { AutoReverse = false });
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(12) };
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(info ? 3 : 12) };
             timer.Tick += delegate { timer.Stop(); Window.Close(); };
             timer.Start();
         }

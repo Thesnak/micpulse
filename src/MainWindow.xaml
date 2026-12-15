@@ -49,6 +49,7 @@
           <TextBlock x:Name="Name0" FontWeight="SemiBold"/>
           <TextBlock x:Name="State0" Foreground="#9CA3AF" FontSize="12"/>
           <TextBlock x:Name="Battery0" FontSize="32" FontWeight="Bold" Margin="0,4"/>
+          <TextBlock x:Name="Left0" Foreground="#9CA3AF" FontSize="11" Margin="0,-2,0,6" MinHeight="15"/>
           <ProgressBar x:Name="Bar0"/>
           <Button x:Name="Mute0" Margin="0,12,0,0"/>
         </StackPanel>
@@ -58,6 +59,7 @@
           <TextBlock x:Name="Name1" FontWeight="SemiBold"/>
           <TextBlock x:Name="State1" Foreground="#9CA3AF" FontSize="12"/>
           <TextBlock x:Name="Battery1" FontSize="32" FontWeight="Bold" Margin="0,4"/>
+          <TextBlock x:Name="Left1" Foreground="#9CA3AF" FontSize="11" Margin="0,-2,0,6" MinHeight="15"/>
           <ProgressBar x:Name="Bar1"/>
           <Button x:Name="Mute1" Margin="0,12,0,0"/>
         </StackPanel>
@@ -74,6 +76,19 @@
       <UniformGrid Rows="1"><ToggleButton x:Name="Mono"/><ToggleButton x:Name="Stereo"/></UniformGrid>
       <TextBlock x:Name="EqTitle" Style="{StaticResource Title}"/>
       <UniformGrid Rows="1"><ToggleButton x:Name="EqLow"/><ToggleButton x:Name="EqBright"/><ToggleButton x:Name="EqBalance"/></UniformGrid>
+      <ToggleButton x:Name="MoreToggle" Margin="2,16,2,0"/>
+      <StackPanel x:Name="MorePanel" Visibility="Collapsed">
+      <TextBlock x:Name="VoiceTitle" Style="{StaticResource Title}"/>
+      <UniformGrid Rows="1"><ToggleButton x:Name="Voice0"/><ToggleButton x:Name="Voice1"/><ToggleButton x:Name="Voice2"/><ToggleButton x:Name="Voice3"/><ToggleButton x:Name="Voice4"/><ToggleButton x:Name="Voice5"/></UniformGrid>
+      <TextBlock x:Name="ReverbTitle" Style="{StaticResource Title}"/>
+      <UniformGrid Rows="1"><ToggleButton x:Name="ReverbOff"/><ToggleButton x:Name="ReverbSmall"/><ToggleButton x:Name="ReverbMid"/><ToggleButton x:Name="ReverbLarge"/></UniformGrid>
+      <TextBlock x:Name="SignalTitle" Style="{StaticResource Title}"/>
+      <UniformGrid Rows="1"><ToggleButton x:Name="SigNormal"/><ToggleButton x:Name="SigPerf"/></UniformGrid>
+      <TextBlock x:Name="LightTitle" Style="{StaticResource Title}"/>
+      <UniformGrid Rows="1"><ToggleButton x:Name="LightOn"/><ToggleButton x:Name="LightOff"/></UniformGrid>
+      <TextBlock x:Name="AutoOffTitle" Style="{StaticResource Title}"/>
+      <UniformGrid Rows="1"><ToggleButton x:Name="Off15"/><ToggleButton x:Name="OffNever"/></UniformGrid>
+      </StackPanel>
     </StackPanel>
     <UniformGrid Rows="1" Margin="0,16,0,0"><ToggleButton x:Name="WidgetButton"/><Button x:Name="AboutButton"/></UniformGrid>
     <TextBlock x:Name="Footer" Foreground="#6B7280" FontSize="11" Margin="0,10,0,0" TextAlignment="Center" TextWrapping="Wrap"/>

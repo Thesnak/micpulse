@@ -13,11 +13,14 @@ namespace MicPulse
         public bool[] Muted = new bool[2];
         public bool NoiseOn; public int NoiseLevel;
         public bool Stereo; public int Eq;
+        public int VoiceLevel;
+        public bool ReverbOn; public int ReverbLevel;
+        public bool LightOn, AutoOffNever, Performance;
     }
 
     public sealed class Receiver : IDisposable
     {
-        const byte CmdMode = 1, CmdEq = 7, CmdNoise = 19, CmdMute = 22, CmdStatus = 31;
+        const byte CmdMode = 1, CmdVoice = 3, CmdReverb = 5, CmdEq = 7, CmdNoise = 19, CmdMute = 22, CmdStatus = 31, CmdLight = 33, CmdAutoOff = 39, CmdSignal = 63;
 
         [StructLayout(LayoutKind.Sequential)] struct InterfaceData { public int Size; public Guid Class; public int Flags; public IntPtr Reserved; }
         [StructLayout(LayoutKind.Sequential)] struct Caps
@@ -101,6 +104,8 @@ namespace MicPulse
             var s = new MicStatus();
             for (int i = 0; i < 2; i++) { s.Online[i] = d[i] == 1; s.Battery[i] = Math.Min((int)d[2 + i], 100); s.Muted[i] = d[4 + i] == 1; }
             s.NoiseOn = d[6] == 1; s.NoiseLevel = d[7]; s.Stereo = d[9] == 1; s.Eq = d[12];
+            s.VoiceLevel = d[8]; s.AutoOffNever = d[10] == 1; s.LightOn = d[11] == 0;
+            s.ReverbOn = d[13] == 1; s.ReverbLevel = d[14]; s.Performance = d[16] == 1;
             return s;
         }
 
@@ -109,5 +114,10 @@ namespace MicPulse
         public bool SetMute(int tx, bool mute) { return Ack(CmdMute, (byte)tx, (byte)(mute ? 1 : 0)); }
         public bool SetStereo(bool stereo) { return Ack(CmdMode, (byte)(stereo ? 1 : 0)); }
         public bool SetEq(int preset) { return Ack(CmdEq, (byte)preset); }
+        public bool SetVoiceLevel(int level) { return Ack(CmdVoice, (byte)level); }
+        public bool SetReverb(bool on, int level) { return Ack(CmdReverb, (byte)(on ? 1 : 0), (byte)level); }
+        public bool SetLight(bool on) { return Ack(CmdLight, (byte)(on ? 0 : 1)); }      // the device value is inverted
+        public bool SetAutoOff(bool never) { return Ack(CmdAutoOff, (byte)(never ? 1 : 0)); }
+        public bool SetPerformance(bool performance) { return Ack(CmdSignal, (byte)(performance ? 1 : 0)); }
     }
 }

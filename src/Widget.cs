@@ -76,7 +76,7 @@ namespace MicPulse
 
         readonly string[] shown = new string[2];
 
-        public void Update(MicStatus status, bool arabic, string noise, string[] last)
+        public void Update(MicStatus status, bool arabic, string noise, string[] last, string[] left)
         {
             Window.FlowDirection = arabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
             for (int i = 0; i < 2; i++)
@@ -84,7 +84,7 @@ namespace MicPulse
                 bool on = status != null && status.Online[i];
                 int b = on ? status.Battery[i] : 0;
                 Get<TextBlock>("Name" + i).Text = (arabic ? "ميك " : "Mic ") + (i + 1) + (on && status.Muted[i] ? (arabic ? " (مكتوم)" : " (muted)") : "");
-                Get<TextBlock>("Value" + i).Text = on ? b + "%" : (arabic ? "غير متصل" : "Not connected");
+                Get<TextBlock>("Value" + i).Text = on ? b + "%" + (left[i] != null ? " · " + left[i] : "") : (arabic ? "غير متصل" : "Not connected");
 
                 var note = Get<TextBlock>("Last" + i);
                 note.Visibility = !on && last[i] != null ? Visibility.Visible : Visibility.Collapsed;
