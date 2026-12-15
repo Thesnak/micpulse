@@ -45,7 +45,7 @@ namespace MicPulse
             double r = Math.Min((h - Thickness - 8) / 1.5, (w - Thickness) / 2);
             var center = new Point(w / 2, Thickness / 2 + 4 + r);
 
-            var track = new Pen(new SolidColorBrush(Color.FromRgb(0x1A, 0x29, 0x57)), Thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            var track = new Pen(new SolidColorBrush(Theme.Light ? Color.FromRgb(0xD3, 0xDE, 0xF3) : Color.FromRgb(0x1A, 0x29, 0x57)), Thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             dc.DrawGeometry(null, track, Arc(center, r, Sweep));
 
             double sweep = Sweep * Math.Max(0, Math.Min(100, Value)) / 100;

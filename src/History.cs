@@ -89,7 +89,7 @@ namespace MicPulse
             DateTime start = now - range;
             Func<DateTime, double> X = t => x0 + (t - start).TotalSeconds / range.TotalSeconds * (x1 - x0);
             Func<int, double> Y = b => y1 - b / 100.0 * (y1 - y0);
-            Brush grid = new SolidColorBrush(Color.FromRgb(0x1D, 0x2D, 0x5E)), text = new SolidColorBrush(Color.FromRgb(0x8F, 0xA3, 0xCC));
+            Brush grid = new SolidColorBrush(Theme.Light ? Color.FromRgb(0xCF, 0xDB, 0xF1) : Color.FromRgb(0x1D, 0x2D, 0x5E)), text = new SolidColorBrush(Theme.Light ? Color.FromRgb(0x52, 0x62, 0x8A) : Color.FromRgb(0x8F, 0xA3, 0xCC));
 
             foreach (int g in new[] { 0, 25, 50, 75, 100 })
             {

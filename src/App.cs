@@ -18,7 +18,7 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("MicPulse")]
 [assembly: AssemblyProduct("MicPulse")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
 
 namespace MicPulse
 {
@@ -28,11 +28,11 @@ namespace MicPulse
         public static void Main(string[] args)
         {
             bool created;
-            string shot = args.Length == 2 && args[0] == "--shot" ? args[1] : null;
+            string shot = args.Length >= 2 && args[0] == "--shot" ? args[1] : null;
             using (new System.Threading.Mutex(true, "MicPulse", out created))
             {
                 if (!created && shot == null) return;
-                new MainView(shot, Array.IndexOf(args, "--background") >= 0).Run();
+                new MainView(shot, Array.IndexOf(args, "--background") >= 0, Array.IndexOf(args, "--light") >= 0).Run();
             }
         }
     }
@@ -74,14 +74,16 @@ namespace MicPulse
         int page;
         const string RepoUrl = "https://github.com/Thesnak/micpulse";
 
-        public MainView(string shot, bool background)
+        public MainView(string shot, bool background, bool shotLight = false)
         {
             this.shot = shot; this.background = background;
             Settings.Persist = shot == null;
             if (shot == null) Settings.Load();
             history = new BatteryHistory(shot == null);
+            Theme.Light = shotLight || (shot == null && Theme.WindowsPrefersLight());
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("MainWindow.xaml"))
-                window = (Window)XamlReader.Load(s);
+            using (var reader = new StreamReader(s))
+                window = (Window)XamlReader.Parse(Theme.Apply(reader.ReadToEnd()));
         }
 
         T Get<T>(string name) where T : class { return window.FindName(name) as T; }
@@ -672,7 +674,7 @@ namespace MicPulse
             Get<TextBlock>("ReceiverText").Text = on ? Tr("Receiver connected", "الريسيفر متصل") : Tr("Plug in the receiver", "وصّل الريسيفر");
             Get<System.Windows.Shapes.Ellipse>("Dot").Fill = on ? green : red;
             var pill = Get<Border>("Pill");
-            pill.Background = new SolidColorBrush(on ? Color.FromRgb(0x0F, 0x2F, 0x2C) : Color.FromRgb(0x3A, 0x17, 0x22));
+            pill.Background = new SolidColorBrush(Theme.Light ? (on ? Color.FromRgb(0xD9, 0xF5, 0xEC) : Color.FromRgb(0xFB, 0xE0, 0xE5)) : on ? Color.FromRgb(0x0F, 0x2F, 0x2C) : Color.FromRgb(0x3A, 0x17, 0x22));
             pill.BorderBrush = new SolidColorBrush(on ? Color.FromRgb(0x1F, 0xB8, 0x90) : Color.FromRgb(0xB9, 0x3A, 0x4E));
             string tip = "MicPulse";
             for (int i = 0; i < 2; i++)
@@ -806,6 +808,13 @@ namespace MicPulse
                 int top = status.Battery[m] + 12;
                 for (int k = 0; k <= 36; k++)
                     history.Seed(m, Math.Min(100, top - (int)Math.Round(k * 12.0 / 36) - (k % 7 == 3 ? 1 : 0)), t0.AddMinutes(-360 + 10 * k));
+            }
+            if (Theme.Light)
+            {
+                ShowPage(0); await Task.Delay(500); Snap("-light.png", 0);
+                ShowPage(1); await Task.Delay(600); Snap("-light-history.png", 1);
+                ShowPage(4); await Task.Delay(400); Snap("-light-about.png", 4);
+                exiting = true; window.Close(); return;
             }
             foreach (bool ar in new[] { false, true })
             {

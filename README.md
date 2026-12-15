@@ -25,6 +25,7 @@
 | 📈 **Battery history** | Graph of both mics over the last 1, 8 or 24 hours |
 | 🔔 **Your own alert levels** | Choose the warning and critical battery levels, and turn the sound on or off |
 | 🎚️ **Clipping / silence warnings** | Optional: warns when the signal is too loud and will distort, or when a live mic has been silent for 2 minutes |
+| 🌗 **Light and dark** | Follows the Windows app theme automatically |
 | 🚀 **Start with Windows** | One switch in Settings; starts minimised to the tray |
 | ⏳ **Time left** | Estimates how long each battery will last from how fast it is draining |
 | 🎛️ **Controls** | Noise cancellation (off / low / medium / high), mute, mono / stereo, tone, voice level, reverb, signal mode, indicator light, auto power-off |
@@ -36,7 +37,7 @@
 | 🔄 **Updates** | A button opens the releases page (the app itself never goes online) |
 
 <p align="center"><img src="docs/main.png" alt="Home page: battery gauges and controls" width="300"> <img src="docs/main-history.png" alt="Battery history page" width="300"> <img src="docs/main-about.png" alt="About page" width="300"></p>
-<p align="center"><img src="docs/main-device.png" alt="Device page" width="300"> <img src="docs/main-settings.png" alt="Settings page" width="300"> <img src="docs/main-ar.png" alt="Arabic interface" width="300"></p>
+<p align="center"><img src="docs/main-device.png" alt="Device page" width="300"> <img src="docs/main-settings.png" alt="Settings page" width="300"> <img src="docs/main-ar.png" alt="Arabic interface" width="300"> <img src="docs/main-light.png" alt="Light theme" width="300"></p>
 
 <p align="center"><img src="docs/main-icons.png" alt="Mic-shaped battery icon at different charge levels"></p>
 
