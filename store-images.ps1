@@ -7,7 +7,7 @@ foreach ($lang in '', '-ar') {
     $g.Clear([System.Drawing.Color]::FromArgb(24, 32, 56))
     $main = [System.Drawing.Image]::FromFile("$docs\main$lang.png"); $widget = [System.Drawing.Image]::FromFile("$docs\main-widget$lang.png")
     # The window is tall; the Store image shows its top part (gauges and main controls).
-    $cropH = [Math]::Min(752, $main.Height)
+    $cropH = [Math]::Min(800, $main.Height)
     $top = $main.Clone([System.Drawing.Rectangle]::new(0, 0, $main.Width, $cropH), $main.PixelFormat)
     $h = 700; $w = [int]($main.Width * $h / $cropH)
     $g.DrawImage($top, 230, 34, $w, $h)

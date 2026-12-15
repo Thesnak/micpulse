@@ -18,7 +18,7 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("MicPulse")]
 [assembly: AssemblyProduct("MicPulse")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 namespace MicPulse
 {
@@ -69,7 +69,10 @@ namespace MicPulse
         Receiver receiver;
         MicStatus status;
         bool arabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-        bool busy;
+        bool busy, aboutBusy;
+        string aboutText = "";
+        int page;
+        const string RepoUrl = "https://github.com/Thesnak/micpulse";
 
         public MainView(string shot, bool background)
         {
@@ -137,7 +140,6 @@ namespace MicPulse
             Get<ToggleButton>("LightOff").Click += delegate { Send(r => r.SetLight(false)); };
             Get<ToggleButton>("Off15").Click += delegate { Send(r => r.SetAutoOff(false)); };
             Get<ToggleButton>("OffNever").Click += delegate { Send(r => r.SetAutoOff(true)); };
-            Get<ToggleButton>("MoreToggle").Click += delegate { ShowMore(Get<ToggleButton>("MoreToggle").IsChecked == true); };
             for (int i = 0; i < 2; i++)
             {
                 int m = i;
@@ -147,17 +149,23 @@ namespace MicPulse
             Get<ToggleButton>("AudioOff").Click += delegate { SetAudioWarn(false); };
             Get<ToggleButton>("StartupOn").Click += delegate { SetAutoStart(true); };
             Get<ToggleButton>("StartupOff").Click += delegate { SetAutoStart(false); };
-            Get<Button>("CheckUpdates").Click += delegate { Process.Start(new ProcessStartInfo(ReleasesUrl) { UseShellExecute = true }); };
-            // Side bar: jump to a part of the page.
-            Get<ToggleButton>("Nav0").Click += delegate { ScrollTo(null, 0); };
-            Get<ToggleButton>("Nav1").Click += delegate { ScrollTo(Get<Border>("HistoryPanel"), 1); };
-            Get<ToggleButton>("Nav2").Click += delegate { ShowMore(true); ScrollTo(Get<ToggleButton>("MoreToggle"), 2); };
-            Get<ToggleButton>("Nav3").Click += delegate { ScrollTo(Get<Border>("SettingsCard"), 3); };
-            Get<ToggleButton>("Nav4").Click += delegate { Check("Nav4", false); About(); };
-            Get<ScrollViewer>("Scroller").ScrollChanged += delegate { SyncNav(); };
+            Get<Button>("CheckUpdates").Click += delegate { Open(ReleasesUrl); };
+            for (int k = 0; k < 5; k++)
+            {
+                int n = k;
+                Get<ToggleButton>("Nav" + k).Click += delegate { ShowPage(n); };
+            }
             Get<Canvas>("Graph").SizeChanged += delegate { DrawHistory(); };
-            Check("Nav0", true);
             Check("ShowMic0", true); Check("ShowMic1", true);
+            Get<ToggleButton>("WidgetOn").Click += delegate { ShowWidget(true); };
+            Get<ToggleButton>("WidgetOff").Click += delegate { ShowWidget(false); };
+            Get<ToggleButton>("TopOn").Click += delegate { SetTop(true); };
+            Get<ToggleButton>("TopOff").Click += delegate { SetTop(false); };
+            Get<Button>("CopyInfo").Click += delegate { try { Clipboard.SetText(aboutText); } catch (System.Runtime.InteropServices.COMException) { } };
+            Get<Button>("LinkRepo").Click += delegate { Open(RepoUrl); };
+            Get<Button>("LinkIssues").Click += delegate { Open(RepoUrl + "/issues"); };
+            Get<Button>("LinkPrivacy").Click += delegate { Open(RepoUrl + "/blob/main/PRIVACY.md"); };
+            Get<Button>("LinkReleases").Click += delegate { Open(ReleasesUrl); };
             foreach (int hours in new[] { 1, 8, 24 })
             {
                 int hh = hours;
@@ -169,7 +177,7 @@ namespace MicPulse
             Get<Button>("CriticalPlus").Click += delegate { StepCritical(5); };
             Get<ToggleButton>("SoundOn").Click += delegate { SetSound(true); };
             Get<ToggleButton>("SoundOff").Click += delegate { SetSound(false); };
-            Get<Button>("Lang").Click += delegate { arabic = !arabic; Translate(); Render(); RefreshAlertsUi(); DrawHistory(); };
+            Get<Button>("Lang").Click += delegate { arabic = !arabic; Translate(); Render(); RefreshAlertsUi(); DrawHistory(); if (page == 4) LoadAbout(); };
 
             tray.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             tray.Visible = shot == null;
@@ -177,30 +185,24 @@ namespace MicPulse
             LoadLast();
             widget = new Widget();
             widgetItem = new Forms.MenuItem("Desktop widget / الويدجت", delegate { ShowWidget(!widget.Window.IsVisible); });
-            topItem = new Forms.MenuItem("Widget always on top / فوق كل النوافذ", delegate
-            {
-                widget.Window.Topmost = topItem.Checked = !topItem.Checked; widget.Save();
-            });
+            topItem = new Forms.MenuItem("Widget always on top / فوق كل النوافذ", delegate { SetTop(!topItem.Checked); });
             topItem.Checked = widget.Window.Topmost;
             soundItem = new Forms.MenuItem("Alert sound / صوت التنبيه", delegate { SetSound(!soundItem.Checked); });
             soundItem.Checked = Settings.Sound;
             var menu = new Forms.ContextMenu(new[] {
                 new Forms.MenuItem("Open / فتح", delegate { Show(); }), widgetItem, topItem, soundItem,
-                new Forms.MenuItem("About / عن البرنامج", delegate { About(); }),
+                new Forms.MenuItem("About / عن البرنامج", delegate { Show(); ShowPage(4); }),
                 new Forms.MenuItem("Exit / خروج", delegate { Exit(); }) });
             tray.ContextMenu = menu;
             foreach (var icon in micTray) { icon.ContextMenu = menu; icon.DoubleClick += delegate { Show(); }; }
             widget.Open += Show;
             widget.HideRequested += delegate { ShowWidget(false); };
-            Get<ToggleButton>("WidgetButton").Click += delegate { ShowWidget(!widget.Window.IsVisible); };
-            Get<Button>("AboutButton").Click += delegate { About(); };
             // Closing the window keeps the widget and tray icons running; Exit is in their menu.
             window.Closing += delegate(object o, System.ComponentModel.CancelEventArgs e)
             {
                 if (!exiting && shot == null) { e.Cancel = true; window.Hide(); }
             };
             window.TaskbarItemInfo = new System.Windows.Shell.TaskbarItemInfo();
-            if (shot == null) window.MaxHeight = SystemParameters.WorkArea.Height;   // longer content scrolls
             Settings.Persist = shot == null;
             RefreshAlertsUi();
 
@@ -211,7 +213,7 @@ namespace MicPulse
 
             window.Loaded += delegate
             {
-                Translate(); Render(); Poll(); statusTimer.Start(); meterTimer.Start();
+                Translate(); Render(); ShowPage(0); Poll(); statusTimer.Start(); meterTimer.Start();
                 if (shot == null) RegisterMuteHotkey();
                 if (shot != null) Capture(); else if (widget.Enabled) ShowWidget(true);
                 if (background && shot == null) window.Hide();
@@ -264,6 +266,9 @@ namespace MicPulse
             Get<DockPanel>("StartupRow").Visibility = packaged ? Visibility.Collapsed : Visibility.Visible;
             bool auto = shot == null && AutoStartEnabled();
             Check("StartupOn", auto); Check("StartupOff", !auto);
+            Check("WidgetOn", widget != null && widget.Window.IsVisible); Check("WidgetOff", widget == null || !widget.Window.IsVisible);
+            bool top = widget != null && widget.Window.Topmost;
+            Check("TopOn", top); Check("TopOff", !top);
             Get<TextBlock>("VersionText").Text = Tr("Version ", "الإصدار ") + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
         }
 
@@ -291,35 +296,29 @@ namespace MicPulse
             RefreshAlertsUi();
         }
 
-        // Scrolls the page so that a section starts at the top; null means the very top.
-        void ScrollTo(FrameworkElement target, int nav)
+        static void Open(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } }
+
+        void SetTop(bool on)
         {
-            var scroller = Get<ScrollViewer>("Scroller");
-            double y = target == null ? 0 : target.TransformToAncestor(Get<StackPanel>("Page")).Transform(new Point(0, 0)).Y - 6;
-            scroller.ScrollToVerticalOffset(Math.Max(0, y));
-            for (int k = 0; k < 4; k++) Check("Nav" + k, k == nav);
+            widget.Window.Topmost = topItem.Checked = on;
+            widget.Save();
+            RefreshAlertsUi();
         }
 
-        // Highlights the side-bar button of the section being viewed.
-        void SyncNav()
+        string[] PageNames() { return new[] { Tr("Home", "الرئيسية"), Tr("Battery history", "سجل البطارية"), Tr("Device", "الجهاز"), Tr("Settings", "الإعدادات"), Tr("About", "عن البرنامج") }; }
+
+        // The window shows one page at a time; the side bar switches between them.
+        void ShowPage(int n)
         {
-            var scroller = Get<ScrollViewer>("Scroller");
-            var page = Get<StackPanel>("Page");
-            double y = scroller.VerticalOffset + 40;
-            double[] tops;
-            try
+            page = n;
+            for (int k = 0; k < 5; k++)
             {
-                tops = new[] {
-                    0,
-                    Get<Border>("HistoryPanel").TransformToAncestor(page).Transform(new Point(0, 0)).Y,
-                    Get<ToggleButton>("MoreToggle").TransformToAncestor(page).Transform(new Point(0, 0)).Y,
-                    Get<Border>("SettingsCard").TransformToAncestor(page).Transform(new Point(0, 0)).Y };
+                Get<ScrollViewer>("Page" + k).Visibility = k == n ? Visibility.Visible : Visibility.Collapsed;
+                Check("Nav" + k, k == n);
             }
-            catch (InvalidOperationException) { return; }   // not laid out yet
-            int active = 0;
-            for (int k = 0; k < tops.Length; k++) if (y >= tops[k]) active = k;
-            if (scroller.VerticalOffset >= scroller.ScrollableHeight - 2 && scroller.ScrollableHeight > 0) active = 3;
-            for (int k = 0; k < 4; k++) Check("Nav" + k, k == active);
+            Get<TextBlock>("PageTitle").Text = PageNames()[n];
+            if (n == 1) DrawHistory();
+            if (n == 4) LoadAbout();
         }
 
         void DrawHistory()
@@ -327,13 +326,6 @@ namespace MicPulse
             var colors = new[] { Color.FromRgb(0x34, 0xD3, 0x99), Color.FromRgb(0x60, 0xA5, 0xFA) };
             history.Draw(Get<Canvas>("Graph"), TimeSpan.FromHours(Settings.RangeHours), DateTime.Now,
                 CultureInfo.GetCultureInfo(arabic ? "ar-EG" : "en-US"), Tr("now", "الآن"), colors, showSeries);
-        }
-
-        void ShowMore(bool visible)
-        {
-            Get<ToggleButton>("MoreToggle").IsChecked = visible;
-            Get<StackPanel>("MorePanel").Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-            Get<ToggleButton>("MoreToggle").Content = Tr("More settings", "إعدادات أكتر") + (visible ? "  ▴" : "  ▾");
         }
 
         // Ctrl+Alt+M mutes or unmutes every connected mic, from any program.
@@ -382,42 +374,35 @@ namespace MicPulse
         {
             if (visible) widget.Window.Show(); else widget.Window.Hide();
             widget.Enabled = widgetItem.Checked = visible;
-            Get<ToggleButton>("WidgetButton").IsChecked = visible;
+            RefreshAlertsUi();
             widget.Save();
         }
 
-        async void About()
+        // Firmware and serial are read from the receiver each time the About page opens.
+        async void LoadAbout()
         {
-            string info = "";
+            string ver = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+            string[] v = { "—", "—", "—", "—" };
             var r = receiver;
-            if (r != null)
+            if (shot != null) v = new[] { "1.0.2.12", "1.0.2.12", "1.0.2.12", "SN-000000" };
+            else if (r != null && !aboutBusy)
             {
+                aboutBusy = true;
                 bool[] online = status != null ? status.Online : new bool[2];
                 try
                 {
-                    info = await Task.Run(() =>
-                    {
-                        string text = "";
-                        string fw = r.GetFirmware(0);
-                        if (fw != null) text += "\n" + Tr("Receiver firmware: ", "إصدار الريسيفر: ") + fw;
-                        for (int i = 0; i < 2; i++)
-                        {
-                            fw = online[i] ? r.GetFirmware(i + 1) : null;
-                            if (fw != null) text += "\n" + Tr("Mic ", "ميك ") + (i + 1) + Tr(" firmware: ", " إصدار: ") + fw;
-                        }
-                        string serial = r.GetSerial();
-                        if (serial != null) text += "\n" + Tr("Serial: ", "الرقم التسلسلي: ") + serial;
-                        return text.Length > 0 ? "\n" + text : "";
-                    });
+                    v = await Task.Run(() => new[] {
+                        r.GetFirmware(0) ?? "—",
+                        online[0] ? r.GetFirmware(1) ?? "—" : "—",
+                        online[1] ? r.GetFirmware(2) ?? "—" : "—",
+                        r.GetSerial() ?? "—" });
                 }
                 catch (ObjectDisposedException) { }
+                finally { aboutBusy = false; }
             }
-            MessageBox.Show(
-                "MicPulse\n" + Tr("Version ", "الإصدار ") + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) +
-                "\n\n" + Tr("Developed by Mohamed Mahmoud", "من تطويري: محمد محمود") + "\n\n" + Tr("Mute / unmute all mics: Ctrl+Alt+M", "كتم / تشغيل كل الميكات: Ctrl+Alt+M") +
-                info + "\n\n" + Disclaimer(),
-                Tr("About", "عن البرنامج"), MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK,
-                arabic ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : MessageBoxOptions.None);
+            Get<TextBlock>("AboutRx").Text = v[0]; Get<TextBlock>("AboutTx0").Text = v[1];
+            Get<TextBlock>("AboutTx1").Text = v[2]; Get<TextBlock>("AboutSerial").Text = v[3];
+            aboutText = "MicPulse " + ver + "\nReceiver firmware: " + v[0] + "\nMic 1 firmware: " + v[1] + "\nMic 2 firmware: " + v[2] + "\nSerial: " + v[3];
         }
 
         string NoiseText()
@@ -605,7 +590,35 @@ namespace MicPulse
             Get<TextBlock>("SignalTitle").Text = Tr("Signal", "قوة الإشارة");
             Get<TextBlock>("LightTitle").Text = Tr("Indicator light", "لمبة المؤشر");
             Get<TextBlock>("AutoOffTitle").Text = Tr("Auto power-off", "الإغلاق التلقائي");
-            ShowMore(Get<StackPanel>("MorePanel").Visibility == Visibility.Visible);
+            string[] names = PageNames();
+            for (int k = 0; k < 5; k++) Get<ToggleButton>("Nav" + k).ToolTip = names[k];
+            Get<TextBlock>("PageTitle").Text = names[page];
+            Get<TextBlock>("DeviceNote").Text = Tr("These settings are stored in the receiver and apply only while a mic is on.", "الإعدادات دي بتتخزن في الريسيفر وبتشتغل لما المايك يكون شغال.");
+            Get<TextBlock>("WidgetTitle").Text = Tr("Desktop widget", "ويدجت سطح المكتب");
+            Get<TextBlock>("TopmostTitle").Text = Tr("Widget on top", "الويدجت فوق النوافذ");
+            foreach (string n in new[] { "WidgetOn", "TopOn" }) Get<ToggleButton>(n).Content = Tr("On", "شغال");
+            foreach (string n in new[] { "WidgetOff", "TopOff" }) Get<ToggleButton>(n).Content = Tr("Off", "مقفول");
+            Get<TextBlock>("AboutTagline").Text = Tr("Battery, noise cancellation and control for your Hollyland Lark A1 wireless mics.", "البطارية وعزل الضوضاء والتحكم في ميكروفونات Hollyland Lark A1 اللاسلكية.");
+            Get<TextBlock>("AboutVersion").Text = Tr("Version ", "الإصدار ") + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+            Get<TextBlock>("DevLabel").Text = Tr("Developed by", "من تطويري");
+            Get<TextBlock>("DevName").Text = Tr("Mohamed Mahmoud", "محمد محمود");
+            Get<TextBlock>("DeviceInfoTitle").Text = Tr("Device info", "معلومات الجهاز");
+            Get<TextBlock>("AboutRxLabel").Text = Tr("Receiver firmware", "إصدار الريسيفر");
+            Get<TextBlock>("AboutTx0Label").Text = Tr("Mic 1 firmware", "إصدار ميك 1");
+            Get<TextBlock>("AboutTx1Label").Text = Tr("Mic 2 firmware", "إصدار ميك 2");
+            Get<TextBlock>("AboutSerialLabel").Text = Tr("Serial number", "الرقم التسلسلي");
+            Get<Button>("CopyInfo").Content = Tr("Copy", "نسخ");
+            Get<TextBlock>("ShortcutsTitle").Text = Tr("Shortcuts", "الاختصارات");
+            Get<TextBlock>("ShortcutMute").Text = Tr("Mute / unmute all mics", "كتم / تشغيل كل الميكات");
+            Get<Button>("LinkRepo").Content = Tr("Source code", "الكود المصدري");
+            Get<Button>("LinkIssues").Content = Tr("Report a problem", "بلّغ عن مشكلة");
+            Get<Button>("LinkPrivacy").Content = Tr("Privacy", "الخصوصية");
+            Get<Button>("LinkReleases").Content = Tr("Releases", "الإصدارات");
+            Get<TextBlock>("LicenseTitle").Text = Tr("License", "الرخصة");
+            Get<TextBlock>("LicenseText").Text = Tr("Free and open source under the MIT license. © 2026 Mohamed Mahmoud. Unofficial app: not affiliated with Hollyland; Lark A1 is a trademark of its owner.", "مجاني ومفتوح المصدر برخصة MIT. © 2026 محمد محمود. تطبيق غير رسمي وغير تابع لشركة Hollyland، و Lark A1 علامة تجارية لصاحبها.");
+            Get<TextBlock>("StatNowTitle0").Text = Tr("Now", "دلوقتي"); Get<TextBlock>("StatNowTitle1").Text = Tr("Now", "دلوقتي");
+            Get<TextBlock>("StatLeftTitle0").Text = Tr("Time left", "الوقت المتبقي"); Get<TextBlock>("StatLeftTitle1").Text = Tr("Time left", "الوقت المتبقي");
+            Get<TextBlock>("StatRateTitle0").Text = Tr("Drain rate", "معدل النزول"); Get<TextBlock>("StatRateTitle1").Text = Tr("Drain rate", "معدل النزول");
             Get<TextBlock>("Subtitle").Text = Tr("Monitor  •  Control  •  Configure", "راقب  •  تحكّم  •  اضبط");
             Get<TextBlock>("HistoryTitle").Text = Tr("Battery history", "سجل البطارية");
             Get<TextBlock>("AudioWarnTitle").Text = Tr("Clipping / silence warnings", "تحذير الصوت العالي / الصمت");
@@ -647,10 +660,7 @@ namespace MicPulse
             Get<ToggleButton>("EqBright").Content = Tr("Bright", "حاد");
             Get<ToggleButton>("EqBalance").Content = Tr("Balanced", "متوازن");
             Get<Button>("Lang").Content = arabic ? "English" : "العربية";
-            Get<Button>("AboutButton").ToolTip = Tr("Version, firmware and serial number", "الإصدار والفيرموير والرقم التسلسلي");
             Get<TextBlock>("Footer").Text = Disclaimer();
-            Get<ToggleButton>("WidgetButton").Content = Tr("Widget", "ويدجت");
-            Get<Button>("AboutButton").Content = Tr("About", "عن البرنامج");
         }
 
         void Render()
@@ -684,6 +694,16 @@ namespace MicPulse
                 if (tx) tip += " | TX" + (i + 1) + " " + b + "%" + (Left(i, true) != null ? " " + Left(i, true) : "");
             }
             tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
+            Get<StackPanel>("DeviceControls").IsEnabled = on && (status.Online[0] || status.Online[1]);
+            for (int i = 0; i < 2; i++)
+            {
+                bool tx = on && status.Online[i];
+                Get<TextBlock>("StatName" + i).Text = Tr("Mic ", "ميك ") + (i + 1);
+                Get<TextBlock>("StatNow" + i).Text = tx ? status.Battery[i] + "%" : LastReading(i) ?? "—";
+                Get<TextBlock>("StatLeft" + i).Text = (tx ? Left(i, false) : null) ?? "—";
+                TimeSpan? rem = tx ? drain[i].Remaining(DateTime.Now) : null;
+                Get<TextBlock>("StatRate" + i).Text = rem.HasValue && rem.Value.TotalHours > 0 ? Math.Round(status.Battery[i] / rem.Value.TotalHours, 1).ToString(CultureInfo.InvariantCulture) + " %/" + Tr("h", "س") : "—";
+            }
             Get<StackPanel>("Controls").IsEnabled = on && (status.Online[0] || status.Online[1]);
             Check("NoiseOff", on && !status.NoiseOn);
             Check("NoiseLow", on && status.NoiseOn && status.NoiseLevel == 0);
@@ -756,37 +776,14 @@ namespace MicPulse
             }
         }
 
-        // Renders the whole page, not just what fits on screen: the scrolling column is drawn
-        // at full height next to the side bar, laid out the way the window lays them out.
-        void SaveFull(string path)
+        void Snap(string suffix, int n)
         {
-            var root = (FrameworkElement)window.Content;
-            var page = Get<StackPanel>("Page");
-            var sidebar = Get<Border>("Sidebar");
-            bool rtl = root.FlowDirection == FlowDirection.RightToLeft;
-            double w = root.ActualWidth, side = sidebar.ActualWidth;
-            double h = Math.Max(root.ActualHeight, page.ActualHeight + page.Margin.Top + page.Margin.Bottom);
-            Func<FrameworkElement, VisualBrush> brush = e => new VisualBrush(e) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top };
-            var visual = new DrawingVisual();
-            using (var dc = visual.RenderOpen())
-            {
-                dc.DrawRectangle(((Grid)root).Background, null, new Rect(0, 0, w, h));
-                double sideX = rtl ? w - side : 0, pageX = (rtl ? 0 : side) + page.Margin.Left;
-                dc.DrawRectangle(sidebar.Background, null, new Rect(sideX, 0, side, h));
-                if (rtl) dc.PushTransform(new ScaleTransform(-1, 1, sideX + side / 2, 0));
-                dc.DrawRectangle(brush(sidebar), null, new Rect(sideX, 0, side, sidebar.ActualHeight));
-                if (rtl) dc.Pop();
-                if (rtl) dc.PushTransform(new ScaleTransform(-1, 1, pageX + page.ActualWidth / 2, 0));
-                dc.DrawRectangle(brush(page), null, new Rect(pageX, page.Margin.Top, page.ActualWidth, page.ActualHeight));
-                if (rtl) dc.Pop();
-            }
-            var bmp = new RenderTargetBitmap((int)w, (int)h, 96, 96, PixelFormats.Pbgra32);
-            bmp.Render(visual);
-            var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
-            using (var f = File.Create(path)) enc.Save(f);
+            ShowPage(n);
+            window.UpdateLayout();
+            Widget.SavePng((FrameworkElement)window.Content, shot.Replace(".png", suffix), null, 0);
         }
 
-        // --shot: renders the UI with sample readings, for the README and Store screenshots.
+        // --shot: renders each page with sample readings, for the README and Store screenshots.
         async void Capture()
         {
             await Task.Delay(2000);
@@ -816,13 +813,16 @@ namespace MicPulse
                 widget.Window.Show();
                 await Task.Delay(1500);
                 string suffix = ar ? "-ar.png" : ".png";
-                SaveFull(shot.Replace(".png", suffix));
+                Snap(suffix, 0);
                 Widget.SavePng((FrameworkElement)widget.Window.Content, shot.Replace(".png", "-widget" + suffix), null, 0);
+                if (ar) { Snap("-about-ar.png", 4); await Task.Delay(300); Snap("-about-ar.png", 4); }
             }
             arabic = false; Translate(); Render(); RefreshAlertsUi(); DrawHistory();
-            ShowMore(true);
-            await Task.Delay(800);
-            SaveFull(shot.Replace(".png", "-more.png"));
+            ShowPage(1); await Task.Delay(600); Snap("-history.png", 1);
+            ShowPage(2); await Task.Delay(300); Snap("-device.png", 2);
+            ShowPage(3); await Task.Delay(300); Snap("-settings.png", 3);
+            ShowPage(4); await Task.Delay(600); Snap("-about.png", 4);
+            ShowPage(0);
             SaveSamples();
         }
 

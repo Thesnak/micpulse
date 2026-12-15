@@ -35,7 +35,8 @@
 | ℹ️ **Device info** | Firmware and serial number in About |
 | 🔄 **Updates** | A button opens the releases page (the app itself never goes online) |
 
-<p align="center"><img src="docs/main.png" alt="MicPulse full window: gauges, controls, battery history and settings" width="400"> <img src="docs/main-ar.png" alt="Arabic interface" width="400"></p>
+<p align="center"><img src="docs/main.png" alt="Home page: battery gauges and controls" width="300"> <img src="docs/main-history.png" alt="Battery history page" width="300"> <img src="docs/main-about.png" alt="About page" width="300"></p>
+<p align="center"><img src="docs/main-device.png" alt="Device page" width="300"> <img src="docs/main-settings.png" alt="Settings page" width="300"> <img src="docs/main-ar.png" alt="Arabic interface" width="300"></p>
 
 <p align="center"><img src="docs/main-icons.png" alt="Mic-shaped battery icon at different charge levels"></p>
 
