@@ -24,6 +24,8 @@
 | 🚨 **Recording alerts** | On-screen warning and sound when a mic disconnects, or hits 25% / 10% |
 | 📈 **Battery history** | Graph of both mics over the last 1, 8 or 24 hours |
 | 🔔 **Your own alert levels** | Choose the warning and critical battery levels, and turn the sound on or off |
+| 🎚️ **Clipping / silence warnings** | Optional: warns when the signal is too loud and will distort, or when a live mic has been silent for 2 minutes |
+| 🚀 **Start with Windows** | One switch in Settings; starts minimised to the tray |
 | ⏳ **Time left** | Estimates how long each battery will last from how fast it is draining |
 | 🎛️ **Controls** | Noise cancellation (off / low / medium / high), mute, mono / stereo, tone, voice level, reverb, signal mode, indicator light, auto power-off |
 | ⌨️ **Mute shortcut** | **Ctrl+Alt+M** mutes or unmutes all mics from any program |
@@ -31,8 +33,9 @@
 | 🪟 **Animated widget** | Draggable, optionally always on top |
 | 🕒 **Last reading** | Remembers each mic's battery after it goes offline |
 | ℹ️ **Device info** | Firmware and serial number in About |
+| 🔄 **Updates** | A button opens the releases page (the app itself never goes online) |
 
-<p align="center"><img src="docs/main-tools.png" alt="Battery history graph and alert settings" width="420"></p>
+<p align="center"><img src="docs/main.png" alt="MicPulse full window: gauges, controls, battery history and settings" width="400"> <img src="docs/main-ar.png" alt="Arabic interface" width="400"></p>
 
 <p align="center"><img src="docs/main-icons.png" alt="Mic-shaped battery icon at different charge levels"></p>
 
@@ -69,6 +72,7 @@ The protocol was documented by [dantecatalfamo/hollyland-lark-a1](https://github
 - The time-left estimate appears after the battery has dropped a few percent (about 15 minutes) and resets if a mic is away for more than 3 minutes or is charged.
 - Charging state is not shown: the status reply the app reads has no charging information.
 - A firmware update could change the protocol.
+- The silence warning is off by default: strong noise cancellation can silence the mic between sentences, so a pause of over 2 minutes may trigger it.
 
 ## 🔒 Privacy
 

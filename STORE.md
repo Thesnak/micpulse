@@ -26,7 +26,7 @@ pwsh -File build.ps1 -Name "<Package/Identity/Name>" -Publisher "<Package/Identi
 > Battery, noise cancellation and disconnect alerts for your Lark A1 wireless mic.
 
 **Description**
-> See each mic's battery on your desktop, taskbar and tray. Get an on-screen alert when a mic disconnects or runs low while you record. Switch noise cancellation, mute, mono/stereo and tone, and check the live level. Requires a Hollyland Lark A1 with its USB-C receiver. Unofficial app, not affiliated with or endorsed by Hollyland.
+> See each mic's battery on your desktop, taskbar and tray. Get an on-screen alert when a mic disconnects or runs low while you record. Switch noise cancellation, mute, mono/stereo and tone, see battery history, and check the live level. Optional warnings for clipping and silence. Requires a Hollyland Lark A1 with its USB-C receiver. Unofficial app, not affiliated with or endorsed by Hollyland.
 
 **الوصف بالعربي**
 > اعرف بطارية كل ميك من الديسكتوب والـ taskbar، وخد تنبيه لو المايك فصل أو البطارية ضعفت وانت بتسجل. تحكم في عزل الضوضاء والكتم ونغمة الصوت. يحتاج Hollyland Lark A1 بالريسيفر USB-C. تطبيق غير رسمي وغير تابع لشركة Hollyland.

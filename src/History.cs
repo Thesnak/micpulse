@@ -82,25 +82,30 @@ namespace MicPulse
 
         public void Clear() { foreach (var list in Points) list.Clear(); }
 
-        public void Draw(Canvas canvas, TimeSpan range, DateTime now, CultureInfo culture, string nowText, Brush[] colors)
+        public void Draw(Canvas canvas, TimeSpan range, DateTime now, CultureInfo culture, string nowText, Color[] colors, bool[] visible)
         {
             canvas.Children.Clear();
-            double w = canvas.Width, h = canvas.Height, x0 = 32, x1 = w - 8, y0 = 8, y1 = h - 20;
+            double w = canvas.ActualWidth > 100 ? canvas.ActualWidth : 400, h = canvas.Height, x0 = 30, x1 = w - 8, y0 = 8, y1 = h - 22;
             DateTime start = now - range;
             Func<DateTime, double> X = t => x0 + (t - start).TotalSeconds / range.TotalSeconds * (x1 - x0);
             Func<int, double> Y = b => y1 - b / 100.0 * (y1 - y0);
-            Brush grid = new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x3A)), text = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
+            Brush grid = new SolidColorBrush(Color.FromRgb(0x1D, 0x2D, 0x5E)), text = new SolidColorBrush(Color.FromRgb(0x8F, 0xA3, 0xCC));
 
             foreach (int g in new[] { 0, 25, 50, 75, 100 })
             {
                 canvas.Children.Add(new Line { X1 = x0, X2 = x1, Y1 = Y(g), Y2 = Y(g), Stroke = grid, StrokeThickness = 1 });
-                if (g % 50 == 0) Label(canvas, g.ToString(), 4, Y(g) - 8, text);
+                Label(canvas, g.ToString(), 4, Y(g) - 8, text);
             }
-            Label(canvas, start.ToString("h:mm tt", culture), x0 - 10, y1 + 4, text);
-            Label(canvas, nowText, x1 - 22, y1 + 4, text);
+            string format = range.TotalHours <= 8 ? "h:mm tt" : "h tt";
+            for (int k = 0; k <= 4; k++)
+            {
+                DateTime t = start + TimeSpan.FromTicks(range.Ticks * k / 4);
+                Label(canvas, k == 4 ? nowText : t.ToString(format, culture), X(t) - (k == 0 ? 2 : k == 4 ? 18 : 22), y1 + 5, text);
+            }
 
             for (int m = 0; m < 2; m++)
             {
+                if (!visible[m]) continue;
                 var seg = new PointCollection();
                 int? prev = null;
                 foreach (Pt p in Points[m])
@@ -108,7 +113,7 @@ namespace MicPulse
                     if (p.Time < start) { prev = p.Battery == -1 ? (int?)null : p.Battery; continue; }
                     if (p.Battery == -1)
                     {
-                        if (seg.Count > 0) { seg.Add(new Point(X(p.Time), Y(prev.Value))); Flush(canvas, seg, colors[m]); }
+                        if (seg.Count > 0) { seg.Add(new Point(X(p.Time), Y(prev.Value))); Flush(canvas, seg, colors[m], y1); }
                         seg = new PointCollection(); prev = null;
                         continue;
                     }
@@ -120,14 +125,22 @@ namespace MicPulse
                 {
                     if (seg.Count == 0) seg.Add(new Point(x0, Y(prev.Value)));
                     seg.Add(new Point(X(now), Y(prev.Value)));
-                    Flush(canvas, seg, colors[m]);
+                    Flush(canvas, seg, colors[m], y1);
                 }
             }
         }
 
-        static void Flush(Canvas canvas, PointCollection points, Brush color)
+        static void Flush(Canvas canvas, PointCollection points, Color color, double floor)
         {
-            canvas.Children.Add(new Polyline { Points = points, Stroke = color, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round });
+            if (points.Count > 1)
+            {
+                var area = new PointCollection(points);
+                area.Add(new Point(points[points.Count - 1].X, floor));
+                area.Add(new Point(points[0].X, floor));
+                var fill = new LinearGradientBrush(Color.FromArgb(0x55, color.R, color.G, color.B), Color.FromArgb(0x00, color.R, color.G, color.B), 90);
+                canvas.Children.Add(new Polygon { Points = area, Fill = fill });
+            }
+            canvas.Children.Add(new Polyline { Points = points, Stroke = new SolidColorBrush(color), StrokeThickness = 2.5, StrokeLineJoin = PenLineJoin.Round });
         }
 
         static void Label(Canvas canvas, string text, double left, double top, Brush color)

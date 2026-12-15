@@ -158,9 +158,9 @@ namespace MicPulse
             using (var bmp = MicBitmap(battery, muted)) return Draw.Icon.FromHandle(bmp.GetHicon());
         }
 
-        public static void SavePng(FrameworkElement element, string path, Brush background = null, int pad = 0)
+        public static void SavePng(FrameworkElement element, string path, Brush background = null, int pad = 0, double height = 0)
         {
-            double w = element.ActualWidth, h = element.ActualHeight;
+            double w = element.ActualWidth, h = height > 0 ? height : element.ActualHeight;
             var bmp = new RenderTargetBitmap((int)w + pad * 2, (int)h + pad * 2, 96, 96, PixelFormats.Pbgra32);
             var visual = new DrawingVisual();
             using (var dc = visual.RenderOpen())
@@ -168,7 +168,7 @@ namespace MicPulse
                 if (background != null) dc.DrawRectangle(background, null, new Rect(0, 0, bmp.PixelWidth, bmp.PixelHeight));
                 // An element rendered apart from its right-to-left window loses the mirroring; undo that.
                 if (element.FlowDirection == FlowDirection.RightToLeft) dc.PushTransform(new ScaleTransform(-1, 1, pad + w / 2, 0));
-                dc.DrawRectangle(new VisualBrush(element), null, new Rect(pad, pad, w, h));
+                dc.DrawRectangle(new VisualBrush(element) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(pad, pad, w, h));
             }
             bmp.Render(visual);
             var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(bmp));
